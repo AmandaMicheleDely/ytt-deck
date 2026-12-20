@@ -699,6 +699,7 @@
     shuffle=!shuffle;
     var c=current();
     startRun(phase==="done"?"main":phase,shuffle?null:(c?c.id:null));
+    closeIndex();
     render();
   }));
 
