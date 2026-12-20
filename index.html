@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cue Deck</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;1,300&family=DM+Sans:opsz,wght@9..40,400;9..40,500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;1,300&family=DM+Sans:opsz,wght@9..40,400;9..40,500&display=swap" rel="stylesheet"></noscript>
+<style>
+  :root{
+    --paper:#E4DDE4;
+    --bg:linear-gradient(140deg,#CCDBDF 0%,#E4DDE4 50%,#F0D4CF 100%);
+    --card:rgba(255,255,255,.55);
+    --ink:#2E3448;
+    --muted:#4F566B;
+    --rule:rgba(46,52,72,.12);
+    --breath:#4A5272;
+    --fill:#535C7D;
+    --on:#FFFFFF;
+    --flag:#9A4515;
+    --raise:rgba(255,255,255,.45);
+    color-scheme:light dark;
+    box-sizing:border-box;
+    padding-top:env(safe-area-inset-top,0px);
+    padding-bottom:env(safe-area-inset-bottom,0px);
+  }
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme="light"]){
+      --paper:#2C2E47;--ink:#F1EEF3;--muted:#C4C8DA;--rule:rgba(255,255,255,.12);
+      --bg:linear-gradient(160deg,#353B58 0%,#2C2E47 55%,#3B2C42 100%);--card:rgba(255,255,255,.07);
+      --breath:#C3CCEC;--fill:#AEB8DD;--on:#1E2234;--flag:#FFB58A;--raise:rgba(255,255,255,.1);
+    }
+  }
+  :root[data-theme="dark"]{
+    --paper:#2C2E47;--ink:#F1EEF3;--muted:#C4C8DA;--rule:rgba(255,255,255,.12);
+    --bg:linear-gradient(160deg,#353B58 0%,#2C2E47 55%,#3B2C42 100%);--card:rgba(255,255,255,.07);
+    --breath:#C3CCEC;--fill:#AEB8DD;--on:#1E2234;--flag:#FFB58A;--raise:rgba(255,255,255,.1);
+  }
+  *,*::before,*::after{box-sizing:inherit}
+  html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+  body{
+    height:100%;margin:0;background:var(--paper);background-image:var(--bg);background-attachment:fixed;color:var(--ink);
+    font-family:"DM Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+    font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;
+    -webkit-tap-highlight-color:transparent;
+    overscroll-behavior:none;
+  }
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0;touch-action:manipulation}
+  :focus-visible{outline:2px solid var(--breath);outline-offset:3px;border-radius:2px}
+
+  #app{display:flex;flex-direction:column;height:100%;max-width:38rem;margin:0 auto}
+
+  .bar{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem .5rem;flex:0 0 auto;padding:.9rem 1.25rem .35rem}
+  .count{font-size:.8125rem;color:var(--muted);font-variant-numeric:tabular-nums}
+
+  .chips{display:flex;flex-wrap:wrap;gap:.4rem;padding:.85rem 1.25rem .5rem}
+  .chips:empty{display:none}
+  .chip{font-size:.8125rem;color:var(--muted);padding:.4rem .75rem;border:1px solid var(--rule);border-radius:1rem;white-space:nowrap}
+  .chip[aria-pressed="true"]{color:var(--on);background:var(--fill);border-color:var(--fill)}
+  .rtags{flex:0 0 auto;font-size:.6875rem;letter-spacing:.03em;color:var(--muted)}
+  .scope{font-size:.8125rem;color:var(--muted)}
+  .indexlist{flex:1;min-height:0;overflow-y:auto;padding:.25rem 1.25rem 1.5rem;-webkit-overflow-scrolling:touch}
+  .row{display:flex;align-items:baseline;gap:.9rem;width:100%;text-align:left;padding:.95rem .25rem;border-bottom:1px solid var(--rule)}
+  .row:active{background:var(--raise)}
+  .row[aria-current="true"] .rname{color:var(--breath)}
+  .rnum{flex:0 0 1.5rem;font-size:.8125rem;color:var(--muted);font-variant-numeric:tabular-nums}
+  .rtext{flex:1 1 auto;min-width:0}
+  .rname{font-family:Spectral,Georgia,serif;font-size:1.0625rem;line-height:1.25;display:block}
+  .reng{font-family:Spectral,Georgia,serif;font-style:italic;font-size:.875rem;color:var(--muted);display:block;margin-top:.15rem}
+  .rmark{flex:0 0 auto;font-size:.75rem;letter-spacing:.04em;color:var(--muted)}
+  .rmark.shaky{color:var(--flag)}
+  .rcount{flex:0 0 auto;font-size:.75rem;color:var(--muted);font-variant-numeric:tabular-nums}
+  .bar-spacer{flex:1}
+  .toggle{
+    font-size:.8125rem;color:var(--muted);padding:.35rem .6rem;border:1px solid var(--rule);
+    border-radius:1rem;white-space:nowrap;transition:color .12s,border-color .12s;
+  }
+  .toggle[aria-pressed="true"]{color:var(--ink);border-color:transparent;background:var(--card)}
+  .top{flex:0 0 auto;padding:.9rem 1.25rem 0}
+  .seg{display:flex;border:1px solid var(--rule);border-radius:.6rem;padding:3px;gap:3px}
+  .seg button{flex:1;padding:.55rem .5rem;border-radius:.45rem;font-size:.875rem;font-weight:500;color:var(--muted)}
+  .seg{background:var(--card);border-color:transparent;border-radius:1rem;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+  .seg button{border-radius:.8rem}
+  .seg button[aria-selected="true"]{background:var(--fill);color:var(--on)}
+  .view{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+  .view[hidden]{display:none}
+  .seqhead{padding:1.5rem 1.25rem .5rem}
+  .seqhead h1{font-family:Spectral,Georgia,serif;font-weight:400;font-size:1.75rem;line-height:1.15;margin:0}
+  .seqhead p{color:var(--muted);font-size:.9375rem;margin:.4rem 0 0}
+  .seqlist{flex:1;min-height:0;overflow-y:auto;padding:.5rem 1.25rem 1rem;margin:0;list-style:none}
+  .sq{background:var(--card);border-radius:1rem;padding:.85rem 1rem;margin-bottom:.6rem;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+  .sqtop{display:flex;align-items:center;gap:.75rem}
+  .sqn{flex:0 0 1.6rem;height:1.6rem;border-radius:50%;background:var(--raise);color:var(--breath);font-size:.8125rem;font-weight:500;display:flex;align-items:center;justify-content:center}
+  .sqname{flex:1;font-family:Spectral,Georgia,serif;font-size:1.125rem;line-height:1.2}
+  .mv{width:2.75rem;height:2.75rem;border:1px solid var(--rule);border-radius:.4rem;font-size:1rem;color:var(--muted)}
+  .mv:disabled{opacity:.3;cursor:default}
+  .sqcues{margin-top:.5rem;padding-left:2.35rem}
+  .sqcues .bullet{padding:.35rem 0}
+  .sqcues .line{font-size:.9375rem}
+  #indexSheet{top:var(--bar-h,3.4rem);padding-top:0}
+  .toggle:disabled{opacity:.35;cursor:default}
+
+  .stage{flex:1 1 auto;overflow-y:auto;display:flex;flex-direction:column;padding:0 1.25rem;-webkit-overflow-scrolling:touch}
+  .card{flex:1 1 auto;display:flex;flex-direction:column;text-align:left;width:100%;padding:0 1.25rem 1rem;margin:1rem 0;background:var(--card);border-radius:1.25rem;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+
+  .naming{padding:1.5rem 0 1.5rem;flex:0 0 auto}
+  .title{
+    font-family:Spectral,Georgia,"Times New Roman",serif;font-weight:400;
+    font-size:clamp(1.85rem,8.5vw,2.6rem);line-height:1.12;letter-spacing:-.012em;
+    margin:0;text-wrap:balance;
+  }
+  .caption{font-family:Spectral,Georgia,serif;font-style:italic;font-weight:300;font-size:1.0625rem;color:var(--muted);margin:.5rem 0 0}
+
+  .script{flex:1 1 auto;border-top:1px solid var(--rule);padding-top:1.4rem}
+  .empty-line{color:var(--muted);font-size:.9375rem;padding:.25rem 0;margin:0}
+
+  .bullet{display:flex;gap:.8rem;padding:.55rem 0 .75rem;align-items:baseline}
+  .bullet + .bullet{border-top:1px solid var(--rule)}
+  .breath{flex:0 0 3.6rem;font-size:.75rem;letter-spacing:.06em;color:var(--breath);font-weight:500;padding-top:.18rem}
+  .breath::before{content:"";display:inline-block;width:0;height:0;margin-right:.3rem;border-left:3.5px solid transparent;border-right:3.5px solid transparent}
+  .breath.in::before{border-bottom:5px solid var(--breath)}
+  .breath.out::before{border-top:5px solid var(--breath)}
+  .line{flex:1 1 auto;font-size:1.0625rem;line-height:1.5;max-width:34rem}
+  .reveal{animation:rise .26s cubic-bezier(.2,.7,.3,1) both}
+  @keyframes rise{from{opacity:0;transform:translateY(.4rem)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){.reveal{animation:none}}
+
+  .ticks{display:flex;gap:.4rem;padding:1rem 0 .25rem}
+  .tick{width:1.6rem;height:2px;background:var(--rule);transition:background .15s}
+  .tick.done{background:var(--breath)}
+
+  .foot{flex:0 0 auto;padding:.5rem 1.25rem 1.9rem;display:flex;align-items:center;gap:.75rem}
+  .footwrap{flex:0 0 auto}
+  .hint{color:var(--muted);font-size:.875rem}
+  .nav{display:flex;gap:.55rem;width:100%}
+  .nav button{flex:1 1 0;padding:1rem .4rem;border:1px solid transparent;background:var(--card);border-radius:1rem;font-size:.9375rem;font-weight:500;min-height:3rem}
+  .nav button.next{background:var(--fill);color:var(--on)}
+  .nav button:active{background:var(--raise)}
+  .nav .flag[data-on="true"]{color:var(--flag);border-color:var(--flag)}
+  .statusline{flex:0 0 auto;padding:.55rem 1.25rem 0;font-size:.8125rem;color:var(--muted);min-height:1.6rem;text-align:center}
+  .statusline.bad{color:var(--flag)}
+  .judge button:active{background:var(--raise)}
+  .judge .again{color:var(--flag);border-color:var(--flag)}
+  .link{color:var(--muted);font-size:.8125rem;text-decoration:underline;text-underline-offset:3px}
+  .warn{font-size:.8125rem;color:var(--flag)}
+
+  .sheet{position:fixed;inset:0;background:var(--paper);background-image:var(--bg);background-attachment:fixed;z-index:20;display:none;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+  .sheet[data-open="true"]{display:flex}
+  .sheet-in{max-width:38rem;width:100%;margin:0 auto;display:flex;flex-direction:column;flex:1;min-height:0}
+  .sheet header{display:flex;align-items:center;gap:.75rem;padding:.9rem 1.25rem;border-bottom:1px solid var(--rule)}
+  .sheet h2{font-family:Spectral,Georgia,serif;font-weight:400;font-size:1.25rem;margin:0;flex:1}
+  .sheet .body{flex:1;min-height:0;display:flex;flex-direction:column;padding:1rem 1.25rem 0}
+  .howto{font-size:.8125rem;color:var(--muted);margin:0 0 .75rem;line-height:1.6}
+  .howto code{font-family:"DM Sans",sans-serif;color:var(--ink)}
+  textarea{flex:1;min-height:12rem;width:100%;resize:none;background:transparent;color:var(--ink);border:1px solid var(--rule);border-radius:.3rem;padding:.85rem;font-family:"DM Sans",sans-serif;font-size:.9375rem;line-height:1.6}
+  .sheet footer{display:flex;gap:.6rem;padding:1rem 1.25rem;align-items:center}
+  .save{padding:.75rem 1.4rem;border:1px solid var(--ink);border-radius:.3rem;font-weight:500}
+  .status{font-size:.8125rem;color:var(--muted);flex:1}
+  .poscount{font-size:.8125rem;color:var(--muted);margin:0 0 .4rem;font-variant-numeric:tabular-nums}
+  .themebtn{width:2.25rem;height:2.25rem;padding:0;display:inline-flex;align-items:center;justify-content:center;border-color:transparent;background:var(--card);color:var(--ink)}
+  .themebtn svg{width:1.05rem;height:1.05rem}
+  :root[data-cd="light"]{--paper:#E4DDE4;--bg:linear-gradient(140deg,#CCDBDF 0%,#E4DDE4 50%,#F0D4CF 100%);--card:rgba(255,255,255,.55);
+    --ink:#2E3448;--muted:#4F566B;--rule:rgba(46,52,72,.12);--breath:#4A5272;--fill:#535C7D;--on:#FFFFFF;--flag:#9A4515;--raise:rgba(255,255,255,.45);color-scheme:light;}
+  :root[data-cd="dark"]{--paper:#2C2E47;--ink:#F1EEF3;--muted:#C4C8DA;--rule:rgba(255,255,255,.12);
+    --bg:linear-gradient(160deg,#353B58 0%,#2C2E47 55%,#3B2C42 100%);--card:rgba(255,255,255,.07);
+    --breath:#C3CCEC;--fill:#AEB8DD;--on:#1E2234;--flag:#FFB58A;--raise:rgba(255,255,255,.1);color-scheme:dark;}
+  .modwrap{position:relative}
+  #modBtn[data-on="true"]{color:var(--on);background:var(--fill);border-color:var(--fill)}
+  .modmenu{position:absolute;top:calc(100% + .4rem);left:0;z-index:30;min-width:13rem;padding:.4rem;border-radius:1rem;background:var(--paper);background-image:var(--bg);background-attachment:fixed;border:1px solid var(--rule);box-shadow:0 10px 30px rgba(30,34,52,.18)}
+  .modmenu[hidden]{display:none}
+  .modopt{display:flex;align-items:center;gap:.6rem;padding:.6rem .7rem;border-radius:.6rem;font-size:.9375rem;cursor:pointer;min-height:2.75rem}
+  .modopt:hover{background:var(--card)}
+  .modopt input{width:1.1rem;height:1.1rem;accent-color:var(--fill);margin:0}
+  .modopt .n{margin-left:auto;font-size:.8125rem;color:var(--muted);font-variant-numeric:tabular-nums}
+  .modclear{width:100%;text-align:left;padding:.6rem .7rem;font-size:.875rem;color:var(--muted);border-top:1px solid var(--rule);margin-top:.25rem}
+  .side{display:inline-block;min-width:1.45em;text-align:center;padding:0 .35em;border-radius:.55em;background:color-mix(in srgb,var(--fill) 16%,transparent);color:var(--breath);font-size:.85em;font-weight:500;line-height:1.45;vertical-align:.06em}
+  .bar button[hidden]{display:none}
+  .grip{flex:0 0 2.75rem;height:2.75rem;margin:-.5rem .1rem -.5rem -.6rem;display:flex;align-items:center;justify-content:center;color:var(--muted);touch-action:none;cursor:grab;border-radius:.6rem}
+  .grip:active{cursor:grabbing}
+  .sq.lift{position:relative;z-index:2;box-shadow:0 12px 28px rgba(30,34,52,.22)}
+  .dragging .sqcues{display:none}
+  .dragging{user-select:none;-webkit-user-select:none}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .row.soon .rname{color:var(--muted)}
+  .row.soon .rcount{font-style:italic}
+  .reqbtn{color:var(--muted);font-size:.875rem;padding:.5rem 0}
+  .modal{background:rgba(20,22,36,.45);background-image:none;align-items:center;justify-content:center;padding:1.25rem}
+  .modal-card{width:100%;max-width:30rem;background:var(--paper);background-image:var(--bg);border-radius:1.25rem;padding:1.5rem;box-shadow:0 20px 50px rgba(20,22,36,.3)}
+  .modal-card h2{font-family:Spectral,Georgia,serif;font-weight:400;font-size:1.5rem;margin:0 0 .35rem}
+  .modal-card form{display:flex;flex-direction:column}
+  .flabel{font-size:.875rem;font-weight:500;margin:.75rem 0 .35rem}
+  .modal-card textarea{flex:none;min-height:8rem;background:var(--card);border-color:transparent;font-size:1rem}
+  .modal-card input{font:inherit;font-size:1rem;color:var(--ink);background:var(--card);border:1px solid transparent;border-radius:.3rem;padding:.75rem .85rem}
+  .modal-card textarea:focus,.modal-card input:focus{outline:2px solid var(--breath);outline-offset:1px}
+  .reqmsg{min-height:1.4rem;font-size:.875rem;color:var(--muted);margin:.6rem 0 .5rem}
+  .reqmsg.bad{color:var(--flag)}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top">
+    <div class="seg" role="tablist" aria-label="Mode">
+      <button role="tab" id="tabDeck" aria-selected="true" aria-controls="deckView">Cue Deck</button>
+      <button role="tab" id="tabSeq" aria-selected="false" aria-controls="seqView">Sequencing</button>
+    </div>
+  </div>
+
+  <div class="bar">
+    <button class="toggle" id="indexBtn" aria-pressed="true">index</button>
+    <button class="toggle" id="shuffleBtn" aria-pressed="false">shuffle</button>
+    <button class="toggle" id="flaggedBtn" aria-pressed="false">shaky only</button>
+    <div class="modwrap">
+      <button class="toggle" id="modBtn" aria-haspopup="true" aria-expanded="false" aria-controls="modMenu">module &#9662;</button>
+      <div class="modmenu" id="modMenu" role="group" aria-label="Filter by module" hidden></div>
+    </div>
+    <span class="bar-spacer"></span>
+    <button class="toggle themebtn" id="themeBtn" aria-label="Switch to dark mode"></button>
+  </div>
+
+  <div class="view" id="deckView" role="tabpanel" aria-labelledby="tabDeck">
+
+  <div class="stage" id="stage">
+    <button class="card" id="card">
+      <div class="naming">
+        <p class="poscount" id="count"></p>
+        <h1 class="title" id="title"></h1>
+        <p class="caption" id="caption"></p>
+      </div>
+      <div class="script" id="script"></div>
+      <div class="ticks" id="ticks"></div>
+    </button>
+  </div>
+
+  <div class="footwrap">
+    <div class="statusline" id="statusline"></div>
+    <div class="foot" id="foot"></div>
+  </div>
+  </div>
+
+  <div class="view" id="seqView" role="tabpanel" aria-labelledby="tabSeq" hidden>
+    <ol class="seqlist" id="seqList" aria-label="Drawn poses" style="padding-top:1rem"></ol>
+    <div class="footwrap">
+      <div class="statusline" aria-hidden="true"></div><div class="sr" id="seqStatus" aria-live="polite"></div>
+      <div class="foot"><div class="nav">
+        <button id="seqCues">Show cues</button>
+        <button id="seqNew">New draw</button>
+      </div></div>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="indexSheet" data-open="false">
+  <div class="sheet-in">
+    <header>
+      <h2>All poses</h2>
+      <button class="link reqbtn" id="editBtn">&#10024; Make a request</button>
+    </header>
+    <div class="chips" id="chips"></div>
+    <div class="indexlist" id="indexList"></div>
+  </div>
+</div>
+
+<div class="sheet modal" id="sheet" data-open="false" role="dialog" aria-modal="true" aria-labelledby="reqTitle">
+  <div class="modal-card">
+    <h2 id="reqTitle">&#10024; Make a request</h2>
+    <p class="howto">A cue to fix, a pose to add, an idea for the deck? Send it along.</p>
+    <form id="reqForm" novalidate>
+      <label class="flabel" for="reqText">Request</label>
+      <textarea id="reqText" rows="5"></textarea>
+      <label class="flabel" for="reqName">Name (optional)</label>
+      <input id="reqName" type="text" autocomplete="name">
+      <p class="reqmsg" id="reqMsg" aria-live="polite"></p>
+      <div class="nav">
+        <button type="button" id="reqCancel">Cancel</button>
+        <button type="submit" class="next" id="reqSend">Send</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var DECK=[{"id": "cow", "sanskrit": "Cow", "english": "", "tags": ["Module 1"], "bullets": [{"breath": "", "text": "Table top"}, {"breath": "inhale", "text": "Inhale, broaden collarbone"}, {"breath": "", "text": "Lift the tailbone"}]}, {"id": "cat", "sanskrit": "Cat", "english": "", "tags": ["Module 1"], "bullets": [{"breath": "exhale", "text": "Exhale dome the back"}, {"breath": "", "text": "Tuck the tailbone"}]}, {"id": "bird-dog", "sanskrit": "Bird Dog", "english": "", "tags": ["Module 1"], "bullets": [{"breath": "", "text": "Neutral table top"}, {"breath": "inhale", "text": "Inhale, reach L arm forward, thumb to ceiling"}, {"breath": "", "text": "Lift opposite leg, toes to the floor"}]}, {"id": "child-s-pose", "sanskrit": "Child's pose", "english": "", "tags": ["Module 1"], "bullets": [{"breath": "", "text": "table top"}, {"breath": "", "text": "hips wide or narrow"}, {"breath": "", "text": "sink hips over heels"}, {"breath": "", "text": "extend arms overhead"}]}, {"id": "rag-doll", "sanskrit": "Rag Doll", "english": "", "tags": ["Module 1"], "bullets": [{"breath": "", "text": "From forward fold, bend knees to bring your stomach to your thighs"}, {"breath": "", "text": "Let the head hang"}]}, {"id": "sphinx", "sanskrit": "Sphinx", "english": "", "tags": ["Module 5"], "bullets": [{"breath": "", "text": "From the belly, bring elbows under shoulders, forearms parallel"}, {"breath": "", "text": "Draw shoulders back and down, energetically pulling your elbows toward your hips"}]}, {"id": "mountain", "sanskrit": "Mountain", "english": "", "tags": ["Module 1"], "bullets": [{"breath": "", "text": "Ground through your feet"}, {"breath": "", "text": "Arms at your sides"}, {"breath": "", "text": "Extend through your crown"}]}, {"id": "forward-fold", "sanskrit": "Forward Fold", "english": "", "tags": ["Module 1"], "bullets": [{"breath": "exhale", "text": "Exhale, fold from your hip crease, stomach coming to thighs"}]}, {"id": "half-lift", "sanskrit": "Half Lift", "english": "", "tags": ["Module 1"], "bullets": [{"breath": "", "text": "From forward fold, inhale lift halfway"}, {"breath": "", "text": "Hands come to shins or thighs"}]}, {"id": "high-plank", "sanskrit": "High Plank", "english": "", "tags": ["Module 1"], "bullets": [{"breath": "", "text": "From table top, engage the core"}, {"breath": "", "text": "Lift the knees"}, {"breath": "exhale", "text": "Exhale, push the floor away"}]}, {"id": "chaturanga", "sanskrit": "Chaturanga", "english": "", "tags": ["Module 1"], "bullets": [{"breath": "", "text": "From knees or high plank, engage the core"}, {"breath": "", "text": "Hug elbows into ribs"}, {"breath": "inhale", "text": "Inhale, shift forward on toes, shoulders over wrists"}, {"breath": "exhale", "text": "Exhale, lower halfway"}]}, {"id": "upward-facing-dog", "sanskrit": "Upward Facing Dog", "english": "", "tags": ["Module 1"], "bullets": [{"breath": "inhale", "text": "Inhale, lift the chest and flip the feet"}, {"breath": "", "text": "Draw shoulder blades back and down"}, {"breath": "", "text": "Neck long"}]}, {"id": "downward-facing-dog", "sanskrit": "Downward Facing Dog", "english": "", "tags": ["Module 1"], "bullets": [{"breath": "", "text": "Tuck your toes"}, {"breath": "", "text": "Lift your hips up and back"}, {"breath": "", "text": "Press the floor away"}]}, {"id": "chair", "sanskrit": "Chair", "english": "", "tags": ["Module 2"], "bullets": [{"breath": "", "text": "Sit the hips back, weight into the heels"}, {"breath": "", "text": "Lift your chest"}, {"breath": "", "text": "Tailbone points down"}]}, {"id": "warrior-i", "sanskrit": "Warrior I", "english": "", "tags": ["Module 2"], "bullets": [{"breath": "", "text": "Feet are hip’s distance or heel to heel"}, {"breath": "", "text": "Plant the back foot to 45 degrees, toes pointing to the top corner of the mat"}, {"breath": "", "text": "Square your hips as you bend into the front knee"}, {"breath": "inhale", "text": "Inhale arms overhead"}]}, {"id": "crescent-lunge", "sanskrit": "Crescent Lunge", "english": "", "tags": ["Module 2"], "bullets": [{"breath": "", "text": "Take a long stance— feet hip’s distance"}, {"breath": "", "text": "Bend into front knee"}, {"breath": "inhale", "text": "Inhale arms overhead"}]}, {"id": "warrior-ii", "sanskrit": "Warrior II", "english": "", "tags": ["Module 2"], "bullets": [{"breath": "", "text": "Wide stance, back foot goes parallel to the mat"}, {"breath": "", "text": "Front heel should align with your back arch"}, {"breath": "inhale", "text": "Inhale, arms to T"}, {"breath": "exhale", "text": "Exhale, as you bend into your front knee"}]}, {"id": "side-angle", "sanskrit": "Side Angle", "english": "", "tags": ["Module 2"], "bullets": [{"breath": "exhale", "text": "Exhale, shift over front thigh"}, {"breath": "", "text": "Bottom hand comes to the mat or forearm to thigh"}, {"breath": "inhale", "text": "Inhale, rotate chest open and extend arm"}]}, {"id": "triangle", "sanskrit": "Triangle", "english": "", "tags": ["Module 4"], "bullets": [{"breath": "", "text": "Front heel aligns with the back arch"}, {"breath": "", "text": "Straighten the front leg"}, {"breath": "inhale", "text": "Inhale, hinge forward from the hips, reaching forward with your torso"}, {"breath": "exhale", "text": "Exhale, tick tock the arms— bottom hand to shin or block, top arm reaches up"}]}, {"id": "pyramid", "sanskrit": "Pyramid", "english": "", "tags": ["Module 2"], "bullets": [{"breath": "", "text": "Stand hip distance or heel to heel"}, {"breath": "", "text": "Seal back foot down, toes pointing to the top of the mat"}, {"breath": "", "text": "With front leg straight, hinge from your hip"}, {"breath": "", "text": "Spine lifted halfway, hands come to blocks or shins"}]}, {"id": "one-legged-mountain", "sanskrit": "One Legged Mountain", "english": "", "tags": ["Module 3"], "bullets": [{"breath": "", "text": "Find your dristi and shift your weight into your L foot"}, {"breath": "inhale", "text": "Inhale raise R leg, thigh parallel to the floor"}]}, {"id": "standing-split", "sanskrit": "Standing Split", "english": "", "tags": ["Module 3"], "bullets": [{"breath": "", "text": "Shift your weight into your L leg, lifting the opposite straight behind you"}, {"breath": "", "text": "Hips are square, flex the foot"}, {"breath": "exhale", "text": "Exhale as you fold down, hands coming to the floor"}]}, {"id": "gorilla", "sanskrit": "Gorilla", "english": "", "tags": ["Module 3"], "bullets": [{"breath": "", "text": "Bend your knees, lift your toes to slide your palms under your feet"}, {"breath": "", "text": "Walk your hands in until your toes meet your wrists"}, {"breath": "exhale", "text": "Exhale, elbows bend to the sides as you fold deeper, head heavy"}]}, {"id": "hand-to-big-toe", "sanskrit": "Hand to Big Toe", "english": "", "tags": ["Module 3"], "bullets": [{"breath": "", "text": "Find your dristi and shift your weight into your L foot"}, {"breath": "inhale", "text": "Inhale, draw your knee into your chest"}, {"breath": "", "text": "Catch your big toe"}, {"breath": "exhale", "text": "Exhale, extend your R leg, keeping the lift in your chest"}]}, {"id": "tree-pose", "sanskrit": "Tree Pose", "english": "", "tags": ["Module 3"], "bullets": [{"breath": "", "text": "Find your dristi and shift your weight into your L foot"}, {"breath": "inhale", "text": "Inhale, lift your R knee and open your hip"}, {"breath": "", "text": "Place your foot on the inside of your calf"}, {"breath": "", "text": "Hands overhead or at your heart"}]}, {"id": "airplane", "sanskrit": "Airplane", "english": "", "tags": ["Module 3"], "bullets": [{"breath": "", "text": "Root down into standing foot, soft bend in the knee"}, {"breath": "", "text": "Hinge forward from the hips, lifting the leg back"}, {"breath": "", "text": "Arms extend back, creating a diagonal line"}]}, {"id": "warrior-iii", "sanskrit": "Warrior III", "english": "", "tags": ["Module 3"], "bullets": [{"breath": "", "text": "Root down into standing foot, keeping a soft bend in the knee"}, {"breath": "", "text": "Hinge forward from the hips, lifting the leg back"}, {"breath": "", "text": "Flex your back foot— stomping the back wall"}, {"breath": "", "text": "Reach arms beside ears or at heart center"}]}, {"id": "half-moon", "sanskrit": "Half Moon", "english": "", "tags": ["Module 3"], "bullets": [{"breath": "", "text": "Root down into standing foot and draw energy up"}, {"breath": "", "text": "Lift the back heel as the top hip begins to stack, opening up"}, {"breath": "", "text": "Bottom hand comes to a block or the floor under the shoulder"}, {"breath": "inhale", "text": "Inhale, chest rotates open as top arm extends"}]}, {"id": "dancer", "sanskrit": "Dancer", "english": "", "tags": ["Module 3"], "bullets": [{"breath": "", "text": "Find your dristi and shift your weight into your L foot"}, {"breath": "", "text": "Lift your right foot, catching it with your hand, heel to glute"}, {"breath": "", "text": "Press the foot into the hand — the hand into the foot"}, {"breath": "", "text": "Bending into the knee as you hinge forward"}, {"breath": "", "text": "Extend the lifted leg back, opposite arm forward"}]}, {"id": "eagle", "sanskrit": "Eagle", "english": "", "tags": ["Module 3"], "bullets": [{"breath": "", "text": "Bend your knees to wrap the L leg over your right"}, {"breath": "", "text": "Extend arms out, then wrap L arm underneath"}, {"breath": "", "text": "Crossing at the elbow— palms or forearms together"}, {"breath": "", "text": "Squeeze inner thighs, and sit hips back"}]}, {"id": "side-plank", "sanskrit": "Side Plank", "english": "", "tags": ["Module 3"], "bullets": [{"breath": "", "text": "From plank, ground through the R hand, stacking shoulder over wrist"}, {"breath": "", "text": "Spin your heels to the side, feet stacked or staggered as you lift your hips"}]}, {"id": "one-legged-chair", "sanskrit": "One Legged Chair", "english": "", "tags": ["Module 3"], "bullets": [{"breath": "", "text": "From chair, find your dristi"}, {"breath": "", "text": "Lift the R heel off the mat, then maybe the whole foot"}]}, {"id": "lizard", "sanskrit": "Lizard", "english": "", "tags": ["Module 4"], "bullets": [{"breath": "", "text": "From low lunge, knee up or down"}, {"breath": "", "text": "Hug the front knee into the shoulder"}]}, {"id": "bridge", "sanskrit": "Bridge", "english": "", "tags": ["Module 5"], "bullets": [{"breath": "", "text": "From your back, bend your knees, feet close to glutes"}, {"breath": "", "text": "Tuck your tailbone slightly, flatten your lower back"}, {"breath": "inhale", "text": "Inhale, lift up from your hips one vertebra at a time"}]}, {"id": "wheel", "sanskrit": "Wheel", "english": "", "tags": ["Module 5"], "bullets": [{"breath": "inhale", "text": "Inhale, lift your hips, [bridge set up]"}, {"breath": "", "text": "Place hands by your ears, fingers point toward the shoulders"}, {"breath": "", "text": "Hug the elbows in, press into your hands and feet"}, {"breath": "inhale", "text": "Inhale, lift your chest up and back, full backbend"}, {"breath": "", "text": "To come out, reverse the tape"}]}, {"id": "camel", "sanskrit": "Camel", "english": "", "tags": ["Module 5"], "bullets": [{"breath": "", "text": "From kneeling, tuck your toes"}, {"breath": "", "text": "Drop your arms to the sides as you lean straight back from your knees"}, {"breath": "", "text": "Grasp your heels or a block"}, {"breath": "", "text": "Chest leads the opening as hips press forward and shoulders roll back, [neck long]"}]}, {"id": "bow", "sanskrit": "Bow", "english": "", "tags": ["Module 5"], "bullets": [{"breath": "", "text": "From your belly, bend your knees and catch your ankles"}, {"breath": "", "text": "Press pelvis into the mat and roll your shoulders back and down"}, {"breath": "inhale", "text": "Inhale, press feet into the hands as you lift the chest and thighs"}]}, {"id": "cobra", "sanskrit": "Cobra", "english": "", "tags": ["Module 5"], "bullets": [{"breath": "", "text": "From your belly, hands under the shoulders, elbows tucked into ribcage"}, {"breath": "", "text": "Shoulders roll back and down, press pelvis and feet into the mat"}, {"breath": "inhale", "text": "Inhale, lift the chest, little to no weight in the hands"}]}, {"id": "fish", "sanskrit": "Fish", "english": "", "tags": ["Module 5"], "bullets": [{"breath": "", "text": "From your back, extend the legs long"}, {"breath": "", "text": "Press up into your forearms, rolling shoulders back and down"}, {"breath": "inhale", "text": "Inhale lift the chest and rest the crown of the head onto the mat"}]}, {"id": "locust", "sanskrit": "Locust", "english": "", "tags": ["Module 5"], "bullets": [{"breath": "", "text": "From your belly, place feet hip distance"}, {"breath": "", "text": "Gaze forward, shoulders up and back, ground the pelvis"}, {"breath": "inhale", "text": "Inhale lift the chest, lift the legs"}, {"breath": "", "text": "Reach back with the arms, activating the triceps"}]}, {"id": "reverse-table-top", "sanskrit": "Reverse Table Top", "english": "", "tags": ["Module 5"], "bullets": [{"breath": "", "text": "Sit with feet planted and hands behind you"}, {"breath": "inhale", "text": "Inhale, press into your hands and lift your hips"}, {"breath": "", "text": "Stack shoulders over wrists, keep neck long"}]}, {"id": "reverse-plank", "sanskrit": "Reverse Plank", "english": "", "tags": ["Module 5"], "bullets": [{"breath": "", "text": "Sit with legs extended and hands behind you"}, {"breath": "inhale", "text": "Inhale, press into your hands and heels to lift the hips"}, {"breath": "", "text": "Lift through the chest, broaden across the shoulders"}]}, {"id": "crescent-twist", "sanskrit": "Crescent Twist", "english": "", "tags": ["Module 4"], "bullets": [{"breath": "", "text": "From high crescent, inhale to lengthen through spine"}, {"breath": "exhale", "text": "Exhale, twist from the ribcage"}, {"breath": "", "text": "[Hands to heart, open, or hooked elbow across the thigh]"}]}, {"id": "twisted-down-dog", "sanskrit": "Twisted Down Dog", "english": "", "tags": ["Module 4"], "bullets": [{"breath": "", "text": "Walk feet closer, shortening your down dog stance"}, {"breath": "inhale", "text": "Inhale, lift the R hand"}, {"breath": "exhale", "text": "Exhale, twist to grasp your L ankle, gaze up"}]}, {"id": "chair-twist", "sanskrit": "Chair Twist", "english": "", "tags": ["Module 4"], "bullets": [{"breath": "", "text": "From chair, inhale to lengthen the spine"}, {"breath": "exhale", "text": "Exhale, twist from your ribcage"}, {"breath": "", "text": "Elbow presses into thigh or hands come to prayer"}]}, {"id": "revolved-half-moon", "sanskrit": "Revolved Half Moon", "english": "", "tags": ["Module 4"], "bullets": [{"breath": "", "text": "From Warrior III, bring your R hand to a block under your shoulder"}, {"breath": "inhale", "text": "Inhale, lengthen your spine"}, {"breath": "exhale", "text": "Exhale, turn your chest to the L, left arm up"}, {"breath": "", "text": "Flex back toes pointed down"}]}, {"id": "supine-twist", "sanskrit": "Supine Twist", "english": "", "tags": ["Module 4"], "bullets": [{"breath": "", "text": "From reclined table top, hug the R knee into the chest, L leg long"}, {"breath": "inhale", "text": "Inhale as arms come to T — exhale, guide your R knee across the body"}, {"breath": "", "text": "Sink your shoulder down to the mat as you gaze right"}]}, {"id": "revolved-triangle", "sanskrit": "Revolved Triangle", "english": "", "tags": ["Module 4"], "bullets": [{"breath": "", "text": "[Cue pyramid pose, hip distance stance, shorter stance, hips square]"}, {"breath": "", "text": "On an exhale, rotate open from the ribcage, arm to the sky"}]}, {"id": "boat-pose", "sanskrit": "Boat Pose", "english": "", "tags": ["Module 5"], "bullets": [{"breath": "", "text": "Sit with feet planted as you find your seat on your tailbone, not sacrum"}, {"breath": "", "text": "Engage the core, navel to spine"}, {"breath": "inhale", "text": "Inhale, raise shins parallel to the floor, knees together"}]}, {"id": "canoe-low-boat", "sanskrit": "Canoe / Low Boat", "english": "", "tags": ["Module 5"], "bullets": [{"breath": "", "text": "From boat pose, engage the core"}, {"breath": "exhale", "text": "Exhale, lower down as close as you can to the mat"}, {"breath": "", "text": "Breathe as you hold this hollow body shape"}]}, {"id": "dead-bug", "sanskrit": "Dead Bug", "english": "", "tags": ["Module 5"], "bullets": [{"breath": "", "text": "From reclined table top, reach arms up"}, {"breath": "", "text": "Tuck the tailbone to keep the low back pressing into the mat"}, {"breath": "", "text": "Engage the core as you exhale, extend the L leg and R arm"}, {"breath": "inhale", "text": "Inhale come back, exhale other side"}]}, {"id": "crunches", "sanskrit": "Crunches", "english": "", "tags": ["Module 5"], "bullets": [{"breath": "", "text": "Lie on your back, bend your knees, feet flat"}, {"breath": "inhale", "text": "Inhale, engage the core, lower back pressing into the mat"}, {"breath": "exhale", "text": "Exhale, curl head and shoulders up"}, {"breath": "inhale", "text": "Inhale, lower down"}]}, {"id": "rabbit", "sanskrit": "Rabbit", "english": "", "tags": ["Module 5"], "bullets": [{"breath": "", "text": "From Child's pose, reach back to hold heels"}, {"breath": "", "text": "Draw chin to chest, chin lock"}, {"breath": "exhale", "text": "Exhale, lift the hips and round the spine, head towards the mat"}]}, {"id": "wide-legged-forward-fold", "sanskrit": "Wide Legged Forward Fold", "english": "", "tags": ["Module 6"], "bullets": []}, {"id": "goddess", "sanskrit": "Goddess", "english": "", "tags": ["Module 6"], "bullets": []}, {"id": "horse", "sanskrit": "Horse", "english": "", "tags": ["Module 6"], "bullets": []}, {"id": "star", "sanskrit": "Star", "english": "", "tags": ["Module 6"], "bullets": []}, {"id": "bird-of-paradise", "sanskrit": "Bird of Paradise", "english": "", "tags": ["Module 6"], "bullets": []}, {"id": "half-pigeon", "sanskrit": "Half Pigeon", "english": "", "tags": ["Module 6"], "bullets": []}, {"id": "reclined-half-pigeon-figure-4", "sanskrit": "Reclined Half Pigeon / Figure 4", "english": "", "tags": ["Module 6"], "bullets": []}, {"id": "double-pigeon-firelog", "sanskrit": "Double Pigeon / Firelog", "english": "", "tags": ["Module 6"], "bullets": []}, {"id": "bound-angle-cobbler-butterfly", "sanskrit": "Bound Angle / Cobbler / Butterfly", "english": "", "tags": ["Module 6"], "bullets": []}, {"id": "cow-face", "sanskrit": "Cow Face", "english": "", "tags": ["Module 6"], "bullets": []}, {"id": "garland-malasana", "sanskrit": "Garland / Malasana", "english": "", "tags": ["Module 6"], "bullets": []}, {"id": "gate", "sanskrit": "Gate", "english": "", "tags": ["Module 6"], "bullets": []}, {"id": "happy-baby", "sanskrit": "Happy Baby", "english": "", "tags": ["Module 6"], "bullets": []}, {"id": "turtle", "sanskrit": "Turtle", "english": "", "tags": ["Module 6"], "bullets": []}, {"id": "hero", "sanskrit": "Hero", "english": "", "tags": ["Module 6"], "bullets": []}, {"id": "lotus", "sanskrit": "Lotus", "english": "", "tags": ["Module 6"], "bullets": []}, {"id": "front-splits-monkey", "sanskrit": "Front Splits / Monkey", "english": "", "tags": ["Module 6"], "bullets": []}, {"id": "headstand", "sanskrit": "Headstand", "english": "", "tags": ["Module 6"], "bullets": []}, {"id": "handstand", "sanskrit": "Handstand", "english": "", "tags": ["Module 6"], "bullets": []}, {"id": "shoulder-stand", "sanskrit": "Shoulder Stand", "english": "", "tags": ["Module 6"], "bullets": []}, {"id": "plow", "sanskrit": "Plow", "english": "", "tags": ["Module 6"], "bullets": []}, {"id": "crow-crane-side-crow", "sanskrit": "Crow / Crane / Side Crow", "english": "", "tags": ["Module 6"], "bullets": []}, {"id": "pendant", "sanskrit": "Pendant", "english": "", "tags": ["Module 6"], "bullets": []}, {"id": "jump-back-jump-through", "sanskrit": "Jump Back / Jump Through", "english": "", "tags": ["Module 6"], "bullets": []}, {"id": "firefly", "sanskrit": "Firefly", "english": "", "tags": ["Module 6"], "bullets": []}, {"id": "seated-forward-fold", "sanskrit": "Seated Forward Fold", "english": "", "tags": ["Module 6"], "bullets": []}, {"id": "seated-twist-with-one-leg-straight", "sanskrit": "Seated Twist with One Leg Straight", "english": "", "tags": ["Module 6"], "bullets": []}, {"id": "half-lord-of-the-fishes", "sanskrit": "Half Lord of the Fishes", "english": "", "tags": ["Module 6"], "bullets": []}, {"id": "legs-up-the-wall", "sanskrit": "Legs up the Wall", "english": "", "tags": ["Module 6"], "bullets": []}, {"id": "savasana", "sanskrit": "Savasana", "english": "", "tags": ["Module 6"], "bullets": []}];
+  var DECK_PATH="deck/cards", MARKS_PATH="deck/marks";
+  var CK="cuedeck2.cards.v1", MK="cuedeck2.marks.v1";
+
+  var db=null, dbSettled=false;
+  var cards=[], marks={}, order=[], pos=0, shown=0;
+  var shuffle=false, phase="main", runCount=0, runShaky=0, activeTag=null;
+  var deckSig="", writing=Promise.resolve(), marksTimer=null;
+
+  var el={};
+  ["count","title","caption","script","ticks","foot","card","stage","sheet",
+   "editor","status","shuffleBtn","flaggedBtn","editBtn","statusline","indexBtn","indexSheet","indexList","chips"].forEach(function(k){
+    el[k]=document.getElementById(k);
+  });
+
+  /* ---------- local cache: the page is usable before the network answers ---------- */
+
+  function cacheGet(key){
+    try{ var raw=localStorage.getItem(key); return raw?JSON.parse(raw):null; }catch(e){ return null; }
+  }
+  function cacheSet(key,val){
+    try{ localStorage.setItem(key,JSON.stringify(val)); }catch(e){}
+  }
+
+  /* ---------- parsing ---------- */
+
+  function slug(s){
+    return s.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,60)||"card";
+  }
+
+  function parseDeck(text){
+    var blocks=text.replace(/\r/g,"").split(/\n\s*\n+/), out=[], seen={};
+    blocks.forEach(function(block){
+      var lines=block.split("\n").map(function(l){return l.trim();}).filter(Boolean);
+      if(!lines.length) return;
+      var head=lines[0].replace(/^[-\u2013\u2014]\s*/,"").split("|");
+      var sanskrit=head[0].trim(), english=(head[1]||"").trim();
+      if(!sanskrit) return;
+      var bullets=[], tags=[];
+      lines.slice(1).forEach(function(l){
+        if(l.charAt(0)==="#"){
+          l.slice(1).split(",").forEach(function(t){ t=t.trim(); if(t) tags.push(t); });
+          return;
+        }
+        if(!/^[-\u2013\u2014\u2022*]\s*/.test(l)) return;
+        var body=l.replace(/^[-\u2013\u2014\u2022*]\s*/,"").trim(), breath="";
+        var m=body.match(/^(inhale|exhale|inhaling|exhaling)\s*[:\u2013-]\s*(.+)$/i);
+        if(m){ breath=m[1].toLowerCase().slice(0,6); body=m[2].trim(); }
+        if(body) bullets.push({breath:breath,text:body});
+      });
+      var id=slug(sanskrit), n=2;
+      while(seen[id]){ id=slug(sanskrit)+"-"+n; n++; }
+      seen[id]=true;
+      out.push({id:id,sanskrit:sanskrit,english:english,tags:tags,bullets:bullets});
+    });
+    return out;
+  }
+
+  function serializeDeck(list){
+    return list.map(function(c){
+      var head=c.english?c.sanskrit+" | "+c.english:c.sanskrit;
+      var tl=tagsOf(c).length?"\n# "+tagsOf(c).join(", "):"";
+      return head+tl+"\n"+c.bullets.map(function(b){
+        return "- "+(b.breath?b.breath+": ":"")+b.text;
+      }).join("\n");
+    }).join("\n\n");
+  }
+
+  /* ---------- deck state ---------- */
+
+  function tagsOf(c){ return Array.isArray(c.tags)?c.tags:[]; }
+
+  var MODS=["Module 1","Module 2","Module 3","Module 4","Module 5","Module 6"];
+  var activeMods=(function(){ var v=cacheGet("cuedeck2.mods"); return Array.isArray(v)?v.filter(function(m){return MODS.indexOf(m)>=0;}):[]; })();
+  function modsOf(c){ return tagsOf(c).map(function(t){ var m=/^module\s*(\d)$/i.exec(t.trim()); return m?"Module "+m[1]:null; }).filter(Boolean); }
+  function inScope(c){
+    if(activeTag&&tagsOf(c).indexOf(activeTag)<0) return false;
+    if(!activeMods.length) return true;
+    var ms=modsOf(c);
+    return activeMods.some(function(m){ return ms.indexOf(m)>=0; });
+  }
+
+  function isReady(c){ return c.bullets&&c.bullets.length>0; }
+  function deckCards(){ return cards.filter(inScope); }
+  function scopedCards(){ return cards.filter(function(c){ return isReady(c)&&inScope(c); }); }
+
+  var CHIP_TAGS=/^Module/i;   // widen this to surface category tags again
+
+  function allTags(){
+    var seen={}, out=[];
+    cards.forEach(function(c){
+      tagsOf(c).forEach(function(t){
+        if(t&&CHIP_TAGS.test(t)&&!seen[t]){ seen[t]=1; out.push(t); }
+      });
+    });
+    return out.sort(function(a,b){
+      var ra=/^Module/i.test(a)?0:1, rb=/^Module/i.test(b)?0:1;
+      if(ra!==rb) return ra-rb;
+      return a.localeCompare(b);
+    });
+  }
+
+  function shakyIds(){
+    return scopedCards().filter(function(c){ var m=marks[c.id]; return m&&m.again>0; })
+                        .map(function(c){return c.id;});
+  }
+
+  function shuffled(ids){
+    var a=ids.slice();
+    if(!shuffle) return a;
+    for(var i=a.length-1;i>0;i--){
+      var j=Math.floor(Math.random()*(i+1)), t=a[i]; a[i]=a[j]; a[j]=t;
+    }
+    return a;
+  }
+
+  // startRun("main")  -> every pose, in deck order
+  // startRun("review")-> only what is still flagged
+  // startRun("done")  -> the completion card
+  function startRun(which,keepId){
+    phase=which;
+    if(which==="main"){
+      order=shuffled(scopedCards().map(function(c){return c.id;}));
+      if(!keepId){ runCount=0; runShaky=0; }
+    } else if(which==="review"){
+      order=shuffled(shakyIds());
+      if(!order.length){ startRun("done"); return; }
+    } else {
+      order=[];
+    }
+    var at=keepId?order.indexOf(keepId):-1;
+    pos=at>=0?at:0;
+    shown=0;
+    el.stage.scrollTop=0;
+  }
+
+  // kept for the snapshot path: rebuild the current queue without changing phase
+  function buildOrder(keepId){ startRun(phase,keepId); }
+
+  // Called when a pose is finished. In main we walk to the end and then hand
+  // off to review; in review a cleared pose leaves the queue for good.
+  function finishCurrent(kind){
+    var id=order[pos];
+    markCurrent(kind);
+    if(kind==="again") runShaky++;
+
+    if(phase==="main"){
+      runCount++;
+      if(pos+1<order.length){ pos++; }
+      else { startRun("review"); render(); return; }
+    } else {
+      if(kind==="again"){
+        order.splice(pos,1); order.push(id);
+      } else {
+        order.splice(pos,1);
+        if(!order.length){ startRun("done"); render(); return; }
+        if(pos>=order.length) pos=0;
+      }
+    }
+    shown=0;
+    el.stage.scrollTop=0;
+    render();
+  }
+
+  var byId={};
+  function indexCards(){
+    byId={};
+    cards.forEach(function(c){ byId[c.id]=c; });
+  }
+  function current(){ return byId[order[pos]]||null; }
+
+  /* ---------- rendering: full card vs. single bullet ---------- */
+
+  var SIDE_RE=/\b(L|R|[Ll]eft|[Rr]ight)\b/g;
+  function fillSides(node,text){
+    var last=0, m;
+    SIDE_RE.lastIndex=0;
+    while((m=SIDE_RE.exec(text))){
+      if(m.index>last) node.appendChild(document.createTextNode(text.slice(last,m.index)));
+      var side=m[1].charAt(0).toUpperCase();
+      var pill=document.createElement("span");
+      pill.className="side"; pill.textContent=side;
+      pill.title=(side==="L"?"Left":"Right")+" side placeholder";
+      node.appendChild(pill);
+      last=m.index+m[1].length;
+    }
+    if(last<text.length) node.appendChild(document.createTextNode(text.slice(last)));
+  }
+
+  function bulletRow(b,animate){
+    var row=document.createElement("div");
+    row.className="bullet"+(animate?" reveal":"");
+    var tag=document.createElement("span");
+    tag.className="breath "+(b.breath==="inhale"?"in":b.breath==="exhale"?"out":"none");
+    tag.textContent=b.breath||"";
+    var line=document.createElement("span");
+    line.className="line";
+    fillSides(line,b.text);
+    row.appendChild(tag); row.appendChild(line);
+    return row;
+  }
+
+  function navButton(label,cls,fn){
+    var b=document.createElement("button");
+    b.className=cls; b.textContent=label;
+    b.addEventListener("click",safe(label,function(e){ e.stopPropagation(); fn(); }));
+    return b;
+  }
+
+  function renderFoot(){
+    var c=current();
+    el.foot.textContent="";
+    if(!c){ say(""); return; }
+
+    say(shown===0 ? ""
+      : shown<c.bullets.length ? (c.bullets.length-shown)+" to go"
+      : "");
+
+    var wrap=document.createElement("div");
+    wrap.className="nav";
+
+    wrap.appendChild(navButton("Back","back",function(){ step(-1); }));
+
+    var m=marks[c.id];
+    var flagged=!!(m&&m.again>0);
+    var flag=navButton(flagged?"Unmark shaky":"Mark shaky","flag",function(){
+      if(!flagged){ finishCurrent("again"); return; }
+      if(phase==="review"){
+        var id=order[pos];
+        clearMark(id);
+        order.splice(pos,1);
+        if(!order.length){ startRun("done"); render(); return; }
+        if(pos>=order.length) pos=0;
+        shown=0; el.stage.scrollTop=0; render();
+        return;
+      }
+      clearMark(c.id);
+      render();
+    });
+    flag.setAttribute("data-on",String(flagged));
+    wrap.appendChild(flag);
+
+    wrap.appendChild(navButton("Next","next",function(){ finishCurrent("got"); }));
+
+    el.foot.appendChild(wrap);
+  }
+
+  function renderEmpty(title,sub,action,label){
+    el.count.textContent="";
+    el.title.textContent=title;
+    el.caption.textContent=sub||"";
+    el.caption.style.display=sub?"":"none";
+    el.script.textContent="";
+    el.ticks.textContent="";
+    el.foot.textContent="";
+    if(action){
+      var b=document.createElement("button");
+      b.className="link"; b.textContent=label;
+      b.addEventListener("click",action);
+      el.foot.appendChild(b);
+    }
+  }
+
+  function render(){
+    if(el.indexSheet.getAttribute("data-open")==="true") renderIndex();
+    if(typeof modMenu!=="undefined"&&modMenu&&modMenu.hidden) renderModMenu();
+    if(typeof mode!=="undefined"&&mode==="seq"){ if(!seq.length&&cards.length) drawSeq(); else renderSeq(); }
+    var hasFlagged=shakyIds().length>0;
+    el.flaggedBtn.disabled=!hasFlagged&&phase!=="review";
+    el.shuffleBtn.setAttribute("aria-pressed",String(shuffle));
+    el.flaggedBtn.setAttribute("aria-pressed",String(phase==="review"));
+
+    if(!order.length){
+      if(cards.length&&phase==="done"){
+        renderEmpty((activeTag||"Deck")+" complete",
+          runShaky?(runCount+" poses, "+runShaky+" needed another pass"):(runCount+" poses, clean run"),
+          function(){ startRun("main"); render(); },"run it again");
+        say("");
+        return;
+      }
+      if(cards.length&&!scopedCards().length){
+        renderEmpty(deckCards().length?"Coming soon":"No poses here yet",deckCards().length?"Cues for "+modLabel()+" are coming soon.":"None of your poses are in "+modLabel()+" yet.",function(){
+          activeMods=[]; applyMods();
+        },"show all modules");
+      } else if(cards.length){
+        renderEmpty("Nothing shaky","Nothing is flagged right now.",function(){
+          startRun("main"); render();
+        },"run the whole deck");
+      } else if(!dbSettled){
+        renderEmpty("Loading","");
+      } else {
+        renderEmpty("Empty deck","No poses yet.");
+      }
+      return;
+    }
+
+    var c=current();
+    el.count.textContent=(activeTag?activeTag+" · ":"")+(phase==="review"?"shaky ":"")+(pos+1)+" / "+order.length;
+    var head=c.english||c.sanskrit;
+    var sub=c.english?c.sanskrit:"";
+    el.title.textContent=head;
+    el.caption.textContent=sub;
+    el.caption.style.display=sub?"":"none";
+
+    el.script.textContent="";
+    if(shown===0){
+      var p=document.createElement("p");
+      p.className="empty-line";
+      p.textContent="Cue it out loud.";
+      el.script.appendChild(p);
+    } else {
+      var frag=document.createDocumentFragment();
+      var lim=Math.min(shown,c.bullets.length);
+      for(var i=0;i<lim;i++) frag.appendChild(bulletRow(c.bullets[i],false));
+      el.script.appendChild(frag);
+    }
+
+    el.ticks.textContent="";
+    var tf=document.createDocumentFragment();
+    c.bullets.forEach(function(_,i){
+      var t=document.createElement("span");
+      t.className="tick"+(i<Math.min(shown,c.bullets.length)?" done":"");
+      tf.appendChild(t);
+    });
+    el.ticks.appendChild(tf);
+
+    renderFoot();
+  }
+
+  /* ---------- actions ---------- */
+
+  function advanceReveal(){
+    var c=current();
+    if(!c) return;
+    if(shown>=c.bullets.length) return;
+    if(shown===0) el.script.textContent="";
+    el.script.appendChild(bulletRow(c.bullets[shown],true));
+    var tick=el.ticks.children[shown];
+    if(tick) tick.className="tick done";
+    shown++;
+    renderFoot();
+    if(el.stage.scrollHeight>el.stage.clientHeight){
+      el.stage.scrollTop=el.stage.scrollHeight;
+    }
+  }
+
+  function step(dir){
+    if(!order.length) return;
+    pos=(pos+dir+order.length)%order.length;
+    shown=0;
+    el.stage.scrollTop=0;
+    render();
+  }
+
+  function clearMark(id){
+    var m=marks[id]||{got:0,again:0};
+    var next={};
+    Object.keys(marks).forEach(function(k){ next[k]=marks[k]; });
+    next[id]={got:m.got||0,again:0};
+    marks=next;
+    queueMarks();
+  }
+
+  function markCurrent(kind){
+    var c=current();
+    if(!c) return;
+    var m=marks[c.id]||{got:0,again:0};
+    var next={};
+    Object.keys(marks).forEach(function(k){ next[k]=marks[k]; });
+    next[c.id]={got:(m.got||0)+(kind==="got"?1:0),again:kind==="again"?(m.again||0)+1:0};
+    marks=next;
+    queueMarks();
+  }
+
+
+
+  function say(msg,bad){
+    el.statusline.textContent=msg||"";
+    el.statusline.className="statusline"+(bad?" bad":"");
+  }
+  function safe(label,fn){
+    return function(e){
+      try{ fn(e); }
+      catch(err){ say(label+" failed: "+(err&&err.message||err),true); }
+    };
+  }
+
+  var lastPointer=0;
+  el.card.addEventListener("pointerdown",safe("Reveal",function(e){
+    if(e.button&&e.button!==0) return;
+    lastPointer=Date.now();
+    advanceReveal();
+  }));
+  el.card.addEventListener("click",safe("Reveal",function(){
+    if(Date.now()-lastPointer<800) return;
+    advanceReveal();
+  }));
+
+  document.addEventListener("keydown",function(e){
+    if(el.sheet.getAttribute("data-open")==="true") return;
+    if(el.indexSheet.getAttribute("data-open")==="true") return;
+    if(mode!=="deck") return;
+    if(e.key!==" "&&e.key!=="ArrowRight"&&e.key!=="Enter") return;
+    var a=document.activeElement;
+    if(a&&a.tagName==="BUTTON"&&a!==el.card) return;
+    e.preventDefault();
+    if(e.key==="ArrowRight"){ step(1); return; }
+    var c=current();
+    if(c&&shown>=c.bullets.length) step(1); else advanceReveal();
+  });
+
+  el.shuffleBtn.addEventListener("click",safe("Shuffle",function(){
+    shuffle=!shuffle;
+    var c=current();
+    startRun(phase==="done"?"main":phase,shuffle?null:(c?c.id:null));
+    render();
+  }));
+
+  el.flaggedBtn.addEventListener("click",safe("Shaky",function(){
+    startRun(phase==="review"?"main":"review");
+    render();
+  }));
+
+  /* ---------- editor ---------- */
+
+  function renderChips(){ el.chips.textContent=""; }
+  function renderChipsOld(){
+    el.chips.textContent="";
+    var tags=allTags();
+    if(!tags.length) return;
+    var frag=document.createDocumentFragment();
+    [null].concat(tags).forEach(function(t){
+      var b=document.createElement("button");
+      b.className="chip";
+      b.textContent=t||"All poses";
+      b.setAttribute("aria-pressed",String(activeTag===t));
+      b.addEventListener("click",safe("Tag",function(){
+        activeTag=t;
+        startRun("main");
+        renderChips(); renderIndex(); render();
+      }));
+      frag.appendChild(b);
+    });
+    el.chips.appendChild(frag);
+  }
+
+
+  function renderIndex(){
+    renderChips();
+    el.indexList.textContent="";
+    if(!cards.length){
+      var p=document.createElement("p");
+      p.className="howto"; p.textContent=dbSettled?"No poses yet. Use edit deck to add some.":"Loading poses\u2026";
+      el.indexList.appendChild(p);
+      return;
+    }
+    var here=order.length?order[pos]:null;
+    var frag=document.createDocumentFragment();
+    var list=deckCards();
+    if(!list.length){
+      var e=document.createElement("p");
+      e.className="howto"; e.textContent=activeMods.length?"No poses in "+modLabel().replace(/^m/,"M")+" yet.":"No poses tagged "+activeTag+" yet.";
+      el.indexList.appendChild(e);
+      return;
+    }
+    list.forEach(function(c,i){
+      var soon=!isReady(c);
+      var row=document.createElement(soon?"div":"button");
+      row.className="row"+(soon?" soon":"");
+      row.setAttribute("aria-current",String(c.id===here));
+
+      var num=document.createElement("span");
+      num.className="rnum"; num.textContent=String(i+1);
+
+      var text=document.createElement("span");
+      text.className="rtext";
+      var nm=document.createElement("span");
+      nm.className="rname"; nm.textContent=c.english||c.sanskrit;
+      text.appendChild(nm);
+      if(c.english){
+        var en=document.createElement("span");
+        en.className="reng"; en.textContent=c.sanskrit;
+        text.appendChild(en);
+      }
+
+      var m=marks[c.id];
+      var mark=document.createElement("span");
+      if(m&&m.again>0){ mark.className="rmark shaky"; mark.textContent="shaky"; }
+      else if(m&&m.got>0){ mark.className="rmark"; mark.textContent="\u2713"; }
+      else { mark.className="rmark"; mark.textContent=""; }
+
+      var cnt=document.createElement("span");
+      cnt.className="rcount"; cnt.textContent=soon?"coming soon":c.bullets.length+" cues";
+
+      row.appendChild(num); row.appendChild(text);
+      var shown=tagsOf(c).filter(function(t){ return CHIP_TAGS.test(t); });
+      if(!activeTag&&shown.length){
+        var tg=document.createElement("span");
+        tg.className="rtags"; tg.textContent=shown.join(" · ");
+        row.appendChild(tg);
+      }
+      row.appendChild(mark); row.appendChild(cnt);
+      if(!soon) row.addEventListener("click",safe("Jump",function(){ jumpTo(c.id); }));
+      frag.appendChild(row);
+    });
+    el.indexList.appendChild(frag);
+  }
+
+  function jumpTo(id){
+    var at=order.indexOf(id);
+    if(at<0){
+      activeTag=null; activeMods=[]; cacheSet("cuedeck2.mods",activeMods); renderModMenu();
+      startRun("main",id);
+      at=order.indexOf(id);
+    }
+    if(at<0) return;
+    pos=at; shown=0;
+    el.stage.scrollTop=0;
+    closeIndex();
+    render();
+  }
+
+  var barEl=document.querySelector(".bar");
+  function placeIndex(){
+    document.documentElement.style.setProperty("--bar-h",barEl.getBoundingClientRect().bottom+"px");
+  }
+  window.addEventListener("resize",placeIndex);
+  function openIndex(){
+    placeIndex();
+    renderIndex();
+    el.indexSheet.setAttribute("data-open","true");
+    el.indexBtn.setAttribute("aria-pressed","true");
+  }
+  function closeIndex(){
+    el.indexSheet.setAttribute("data-open","false");
+    el.indexBtn.setAttribute("aria-pressed","false");
+  }
+
+  el.indexBtn.addEventListener("click",safe("Index",function(){
+    if(el.indexSheet.getAttribute("data-open")==="true") closeIndex(); else openIndex();
+  }));
+
+  var FORM_URL="https://docs.google.com/forms/d/e/1FAIpQLScDWO03CZTifU94_pqG8fbGmZI6gaI-dxQxcRnCwZuVMlD1pQ/formResponse";
+  var reqText=document.getElementById("reqText"), reqName=document.getElementById("reqName");
+  var reqMsg=document.getElementById("reqMsg"), reqSend=document.getElementById("reqSend");
+  var lastFocus=null;
+  function reqSay(m,bad){ reqMsg.textContent=m||""; reqMsg.className="reqmsg"+(bad?" bad":""); }
+  function openSheet(){
+    lastFocus=document.activeElement;
+    reqSay("");
+    el.sheet.setAttribute("data-open","true");
+    setTimeout(function(){ reqText.focus(); },30);
+  }
+  function closeSheet(){
+    if(el.sheet.getAttribute("data-open")!=="true") return;
+    el.sheet.setAttribute("data-open","false");
+    if(lastFocus&&lastFocus.focus) lastFocus.focus();
+  }
+  document.addEventListener("keydown",function(e){
+    if(e.key!=="Escape") return;
+    if(!modMenu.hidden){ closeModMenu(); modBtn.focus(); return; }
+    closeSheet(); closeIndex();
+  });
+
+  el.editBtn.addEventListener("click",safe("Request",openSheet));
+  document.getElementById("reqCancel").addEventListener("click",closeSheet);
+  el.sheet.addEventListener("click",function(e){ if(e.target===el.sheet) closeSheet(); });
+  reqText.addEventListener("input",function(){ if(reqMsg.classList.contains("bad")) reqSay(""); });
+  document.getElementById("reqForm").addEventListener("submit",function(e){
+    e.preventDefault();
+    var text=reqText.value.trim(), name=reqName.value.trim();
+    if(!text){ reqSay("Write your request first.",true); reqText.focus(); return; }
+    var fd=new FormData();
+    fd.append("entry.821869094",text);
+    if(name) fd.append("entry.700947144",name);
+    reqSend.disabled=true; reqSay("Sending\u2026");
+    fetch(FORM_URL,{method:"POST",mode:"no-cors",body:fd}).then(function(){
+      reqText.value=""; reqSay("Thanks, request sent.");
+      setTimeout(closeSheet,1400);
+    }).catch(function(){
+      reqSay("Couldn't send. Check your connection and try again.",true);
+    }).then(function(){ reqSend.disabled=false; });
+  });
+
+  function queueMarks(){
+    try{ cacheSet(MK,marks); }catch(e){}
+    if(!db) return;
+    if(marksTimer) clearTimeout(marksTimer);
+    marksTimer=setTimeout(function(){
+      marksTimer=null;
+      var snap=JSON.parse(JSON.stringify(marks));
+      writing=writing.then(function(){
+        return db.doc(MARKS_PATH).set({marks:snap,updated:Date.now()});
+      }).catch(function(){});
+    },900);
+  }
+
+  /* ---------- sequencing ---------- */
+
+  var mode="deck", seq=[], seqShow=false;
+  var tabDeck=document.getElementById("tabDeck"), tabSeq=document.getElementById("tabSeq");
+  var deckView=document.getElementById("deckView"), seqView=document.getElementById("seqView");
+  var seqList=document.getElementById("seqList"), seqStatus=document.getElementById("seqStatus");
+  var seqCuesBtn=document.getElementById("seqCues");
+
+  function drawSeq(){
+    var pool=scopedCards().map(function(c){return c.id;});
+    var n=Math.min(pool.length,3+Math.floor(Math.random()*3));
+    for(var i=pool.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)),t=pool[i]; pool[i]=pool[j]; pool[j]=t; }
+    seq=pool.slice(0,n); seqShow=false;
+    seqStatus.textContent="";
+    renderSeq();
+  }
+
+  function moveSeq(i,d){
+    var j=i+d; if(j<0||j>=seq.length) return;
+    var t=seq[i]; seq[i]=seq[j]; seq[j]=t;
+    var c=byId[seq[j]];
+    seqStatus.textContent=(c?(c.english||c.sanskrit):"Pose")+" moved to "+(j+1);
+    renderSeq(j,d);
+  }
+
+  var GRIP='<svg viewBox="0 0 12 18" width="12" height="18" aria-hidden="true" fill="currentColor"><circle cx="3" cy="3" r="1.6"/><circle cx="9" cy="3" r="1.6"/><circle cx="3" cy="9" r="1.6"/><circle cx="9" cy="9" r="1.6"/><circle cx="3" cy="15" r="1.6"/><circle cx="9" cy="15" r="1.6"/></svg>';
+  var seqDragging=false;
+
+  function startDrag(e,li){
+    if(e.button&&e.button!==0) return;
+    e.preventDefault();
+    var grip=e.currentTarget;
+    seqDragging=true;
+    seqList.classList.add("dragging");
+    li.classList.add("lift");
+    var offset=e.clientY-li.getBoundingClientRect().top;
+    try{ grip.setPointerCapture(e.pointerId); }catch(err){}
+    function move(ev){
+      li.style.transform="";
+      var box=seqList.getBoundingClientRect();
+      var desired=Math.max(box.top,Math.min(ev.clientY-offset,box.bottom-li.offsetHeight)), prev=li.previousElementSibling, next=li.nextElementSibling;
+      if(prev&&desired<prev.getBoundingClientRect().top+prev.offsetHeight/2) seqList.insertBefore(li,prev);
+      else if(next&&desired+li.offsetHeight>next.getBoundingClientRect().top+next.offsetHeight/2) seqList.insertBefore(next,li);
+      li.style.transform="translateY("+(desired-li.getBoundingClientRect().top)+"px)";
+    }
+    function end(){
+      grip.removeEventListener("pointermove",move);
+      grip.removeEventListener("pointerup",end);
+      grip.removeEventListener("pointercancel",end);
+      seqDragging=false;
+      seq=Array.prototype.map.call(seqList.children,function(n){return n.getAttribute("data-id");}).filter(Boolean);
+      var at=seq.indexOf(li.getAttribute("data-id")), c=byId[li.getAttribute("data-id")];
+      seqStatus.textContent=c?(c.english||c.sanskrit)+" moved to position "+(at+1):"";
+      seqList.classList.remove("dragging");
+      renderSeq(at);
+    }
+    grip.addEventListener("pointermove",move);
+    grip.addEventListener("pointerup",end);
+    grip.addEventListener("pointercancel",end);
+  }
+
+  function renderSeq(focusAt,dir){
+    if(seqDragging) return;
+    seqList.textContent="";
+    seq=seq.filter(function(id){return byId[id];});
+    if(!seq.length){
+      var p=document.createElement("p"); p.className="howto";
+      p.textContent=cards.length?(scopedCards().length?"Tap New draw to get poses.":"None of your poses are in "+modLabel()+" yet."):(dbSettled?"No poses yet.":"Loading poses\u2026");
+      seqList.appendChild(p);
+    }
+    seq.forEach(function(id,i){
+      var c=byId[id], li=document.createElement("li"); li.className="sq"; li.setAttribute("data-id",id);
+      var top=document.createElement("div"); top.className="sqtop";
+      var g=document.createElement("button"); g.className="grip"; g.innerHTML=GRIP;
+      g.setAttribute("aria-label","Reorder "+(c.english||c.sanskrit)+", position "+(i+1)+" of "+seq.length+". Arrow keys move it.");
+      g.addEventListener("pointerdown",function(e){ startDrag(e,li); });
+      g.addEventListener("keydown",function(e){
+        if(e.key==="ArrowUp"){ e.preventDefault(); moveSeq(i,-1); }
+        else if(e.key==="ArrowDown"){ e.preventDefault(); moveSeq(i,1); }
+      });
+      var nm=document.createElement("span"); nm.className="sqname"; nm.textContent=c.english||c.sanskrit;
+      top.appendChild(g); top.appendChild(nm);
+      li.appendChild(top);
+      if(seqShow){
+        var cu=document.createElement("div"); cu.className="sqcues";
+        c.bullets.forEach(function(b){ cu.appendChild(bulletRow(b,false)); });
+        li.appendChild(cu);
+      }
+      seqList.appendChild(li);
+    });
+    seqCuesBtn.textContent=seqShow?"Hide cues":"Show cues";
+    if(typeof focusAt==="number"&&typeof dir==="number"){
+      var gb=seqList.children[focusAt]&&seqList.children[focusAt].querySelector(".grip");
+      if(gb) gb.focus();
+    }
+  }
+
+  seqCuesBtn.addEventListener("click",safe("Cues",function(){ seqShow=!seqShow; renderSeq(); }));
+  document.getElementById("seqNew").addEventListener("click",safe("Draw",drawSeq));
+
+  function setMode(m){
+    mode=m;
+    tabDeck.setAttribute("aria-selected",String(m==="deck"));
+    tabSeq.setAttribute("aria-selected",String(m==="seq"));
+    deckView.hidden=m!=="deck"; seqView.hidden=m!=="seq";
+    [el.indexBtn,el.shuffleBtn,el.flaggedBtn].forEach(function(b){ b.hidden=m!=="deck"; });
+    if(m==="seq"){ closeIndex(); if(!seq.length) drawSeq(); else renderSeq(); }
+    cacheSet("cuedeck2.mode",m);
+  }
+  tabDeck.addEventListener("click",safe("Mode",function(){ setMode("deck"); }));
+  tabSeq.addEventListener("click",safe("Mode",function(){ setMode("seq"); }));
+  [tabDeck,tabSeq].forEach(function(t){
+    t.addEventListener("keydown",function(e){
+      if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight") return;
+      e.preventDefault(); var o=t===tabDeck?tabSeq:tabDeck; o.click(); o.focus();
+    });
+  });
+
+  /* ---------- module filter ---------- */
+
+  var modBtn=document.getElementById("modBtn"), modMenu=document.getElementById("modMenu");
+  function modLabel(){
+    if(!activeMods.length) return "module";
+    if(activeMods.length===1) return activeMods[0].toLowerCase();
+    return "modules "+activeMods.map(function(m){return m.slice(7);}).join(", ");
+  }
+  function renderModMenu(){
+    modBtn.innerHTML="";
+    modBtn.appendChild(document.createTextNode(modLabel()+" \u25BE"));
+    modBtn.setAttribute("data-on",String(activeMods.length>0));
+    modMenu.textContent="";
+    MODS.forEach(function(m){
+      var n=cards.filter(function(c){ return modsOf(c).indexOf(m)>=0; }).length;
+      var lab=document.createElement("label"); lab.className="modopt";
+      var cb=document.createElement("input"); cb.type="checkbox"; cb.checked=activeMods.indexOf(m)>=0;
+      cb.addEventListener("change",safe("Module",function(){
+        activeMods=MODS.filter(function(x){ return x===m?cb.checked:activeMods.indexOf(x)>=0; });
+        applyMods();
+      }));
+      var t=document.createElement("span"); t.textContent=m;
+      var c=document.createElement("span"); c.className="n"; c.textContent=String(n);
+      lab.appendChild(cb); lab.appendChild(t); lab.appendChild(c);
+      modMenu.appendChild(lab);
+    });
+    var clr=document.createElement("button"); clr.className="modclear"; clr.textContent="All modules";
+    clr.addEventListener("click",safe("Module",function(){ activeMods=[]; applyMods(); }));
+    modMenu.appendChild(clr);
+  }
+  function applyMods(){
+    cacheSet("cuedeck2.mods",activeMods);
+    startRun("main");
+    var keepOpen=!modMenu.hidden;
+    renderModMenu();
+    if(keepOpen) modMenu.hidden=false;
+    if(mode==="seq") drawSeq();
+    render();
+  }
+  function openModMenu(){ renderModMenu(); modMenu.hidden=false; modBtn.setAttribute("aria-expanded","true"); var f=modMenu.querySelector("input"); if(f) f.focus(); }
+  function closeModMenu(){ modMenu.hidden=true; modBtn.setAttribute("aria-expanded","false"); }
+  modBtn.addEventListener("click",safe("Module",function(e){ e.stopPropagation(); if(modMenu.hidden) openModMenu(); else closeModMenu(); }));
+  modMenu.addEventListener("click",function(e){ e.stopPropagation(); });
+  document.addEventListener("click",function(){ if(!modMenu.hidden) closeModMenu(); });
+  renderModMenu();
+
+  /* ---------- theme ---------- */
+
+  var themeBtn=document.getElementById("themeBtn");
+  var SUN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+  var MOON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+  function currentTheme(){
+    var t=cacheGet("cuedeck2.theme");
+    if(t==="light"||t==="dark") return t;
+    try{ return matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"; }catch(e){ return "light"; }
+  }
+  function applyTheme(t){
+    document.documentElement.setAttribute("data-cd",t);
+    themeBtn.innerHTML=t==="dark"?SUN:MOON;
+    themeBtn.setAttribute("aria-label",t==="dark"?"Switch to light mode":"Switch to dark mode");
+  }
+  themeBtn.addEventListener("click",safe("Theme",function(){
+    var t=currentTheme()==="dark"?"light":"dark";
+    cacheSet("cuedeck2.theme",t); applyTheme(t);
+  }));
+  applyTheme(currentTheme());
+
+  /* ---------- boot ---------- */
+
+  cards=DECK; indexCards();
+  deckSig=JSON.stringify(cards);
+  marks=cacheGet(MK)||{};
+  dbSettled=true;
+  startRun("main");
+  if(cacheGet("cuedeck2.mode")==="seq") setMode("seq"); else openIndex();
+  render();
+
+  var settleTimer=setTimeout(function(){ dbSettled=true; render(); },7000);
+  function settle(){ clearTimeout(settleTimer); dbSettled=true; }
+
+  function connect(){
+    if(typeof window.claude==="undefined"||!window.claude||typeof window.claude.use!=="function"){
+      settle(); render(); return;
+    }
+    window.claude.use("db").then(function(store){
+      db=store;
+      if(!db){ settle(); render(); return; }
+
+      db.doc(DECK_PATH).onSnapshot(function(snap){
+        settle();
+        var data=snap.exists?snap.data():null;
+        var incoming=(data&&Array.isArray(data.cards))?data.cards:[];
+        incoming=incoming.filter(function(c){return c&&(c.english||c.sanskrit)&&Array.isArray(c.bullets);})
+          .map(function(c){
+            return {
+              id:c.id||slug(c.english||c.sanskrit),
+              sanskrit:c.sanskrit||"",
+              english:c.english||"",
+              tags:Array.isArray(c.tags)?c.tags.slice():[],
+              bullets:c.bullets.map(function(b){return {breath:b.breath||"",text:b.text||""};})
+            };
+          });
+        var sig=JSON.stringify(incoming);
+        if(sig===deckSig){ render(); return; }
+        deckSig=sig;
+        cards=incoming; indexCards();
+        cacheSet(CK,cards);
+        var keep=order.length?order[pos]:null;
+        buildOrder(keep);
+        if(!keep||order[pos]!==keep) shown=0;
+        render();
+      },function(){ settle(); render(); });
+
+      db.doc(MARKS_PATH).onSnapshot(function(snap){
+        var data=snap.exists?snap.data():null;
+        var raw=(data&&data.marks&&typeof data.marks==="object")?data.marks:{};
+        if(JSON.stringify(raw)===JSON.stringify(marks)) return;
+        var incoming={};
+        Object.keys(raw).forEach(function(k){
+          var v=raw[k]||{};
+          incoming[k]={got:v.got||0,again:v.again||0};
+        });
+        marks=incoming;
+        cacheSet(MK,marks);
+        render();
+      },function(){});
+    }).catch(function(){ settle(); render(); });
+  }
+  settle();
+})();
+</script>
+</body>
+</html>
