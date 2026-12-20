@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" id="themeColor" content="#D6DCE2">
 <title>Cue Deck</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -41,7 +42,7 @@
   *,*::before,*::after{box-sizing:inherit}
   html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
   body{
-    height:100%;margin:0;background:var(--paper);background-image:var(--bg);background-attachment:fixed;color:var(--ink);
+    height:100%;margin:0;background:transparent;color:var(--ink);
     font-family:"DM Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
     font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;
     -webkit-tap-highlight-color:transparent;
@@ -99,7 +100,7 @@
   .sqcues{margin-top:.5rem;padding-left:2.35rem}
   .sqcues .bullet{padding:.35rem 0}
   .sqcues .line{font-size:.9375rem}
-  #indexSheet{top:var(--bar-h,3.4rem);padding-top:0}
+  #indexSheet{top:var(--bar-h,3.4rem);padding-top:0;background-attachment:scroll;background-size:100vw 100lvh;background-position:0 calc(var(--bar-h,3.4rem) * -1)}
   .toggle:disabled{opacity:.35;cursor:default}
 
   .stage{flex:1 1 auto;overflow-y:auto;display:flex;flex-direction:column;padding:0 1.25rem;-webkit-overflow-scrolling:touch}
@@ -196,6 +197,15 @@
   .modal-card textarea:focus,.modal-card input:focus{outline:2px solid var(--breath);outline-offset:1px}
   .reqmsg{min-height:1.4rem;font-size:.875rem;color:var(--muted);margin:.6rem 0 .5rem}
   .reqmsg.bad{color:var(--flag)}
+  html{background:var(--edge-b)}
+  body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--paper);background-image:var(--bg);pointer-events:none}
+  .modmenu{max-width:calc(100vw - 1.5rem)}
+  @media (max-width:430px){.bar{flex-wrap:nowrap;gap:.35rem;padding-left:1rem;padding-right:1rem}.bar .toggle{padding:.35rem .55rem;font-size:.78rem}.themebtn{flex:0 0 2.1rem;width:2.1rem;height:2.1rem}}
+  :root{--edge-t:#D6DCE2;--edge-b:#ECD8D7}
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--edge-t:#333852;--edge-b:#382E45}}
+  :root[data-theme="dark"]{--edge-t:#333852;--edge-b:#382E45}
+  :root[data-cd="light"]{--edge-t:#D6DCE2;--edge-b:#ECD8D7}
+  :root[data-cd="dark"]{--edge-t:#333852;--edge-b:#382E45}
 </style>
 </head>
 <body>
@@ -1039,7 +1049,15 @@
     if(mode==="seq") drawSeq();
     render();
   }
-  function openModMenu(){ renderModMenu(); modMenu.hidden=false; modBtn.setAttribute("aria-expanded","true"); var f=modMenu.querySelector("input"); if(f) f.focus(); }
+  function placeModMenu(){
+    modMenu.style.left="0px";
+    var r=modMenu.getBoundingClientRect(), vw=document.documentElement.clientWidth, pad=12, shift=0;
+    if(r.right>vw-pad) shift=(vw-pad)-r.right;
+    if(r.left+shift<pad) shift=pad-r.left;
+    modMenu.style.left=shift+"px";
+  }
+  function openModMenu(){ renderModMenu(); modMenu.hidden=false; placeModMenu(); modBtn.setAttribute("aria-expanded","true"); var f=modMenu.querySelector("input"); if(f) f.focus(); }
+  window.addEventListener("resize",function(){ if(!modMenu.hidden) placeModMenu(); });
   function closeModMenu(){ modMenu.hidden=true; modBtn.setAttribute("aria-expanded","false"); }
   modBtn.addEventListener("click",safe("Module",function(e){ e.stopPropagation(); if(modMenu.hidden) openModMenu(); else closeModMenu(); }));
   modMenu.addEventListener("click",function(e){ e.stopPropagation(); });
@@ -1058,6 +1076,7 @@
   }
   function applyTheme(t){
     document.documentElement.setAttribute("data-cd",t);
+    var tc=document.getElementById("themeColor"); if(tc) tc.setAttribute("content",t==="dark"?"#333852":"#D6DCE2");
     themeBtn.innerHTML=t==="dark"?SUN:MOON;
     themeBtn.setAttribute("aria-label",t==="dark"?"Switch to light mode":"Switch to dark mode");
   }
